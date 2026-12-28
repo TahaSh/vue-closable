@@ -46,7 +46,7 @@ To listen for clicks outside an element, use the `v-closable` directive on it , 
 ></div>
 ```
 
-`handler` has the name of the method to call when the user clicks outside the element. So you just have to define it in `methods` section.
+`handler` can be a method name such as `'onClose'` or a function reference such as `onClose`. It runs when the user clicks outside the element.
 
 In `exclude` we have the elements that we don't want to call the handler if clicked on.
 

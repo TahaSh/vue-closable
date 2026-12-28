@@ -3,16 +3,16 @@
 
 let vueClosable = {}
 vueClosable.install = function (Vue) {
-  let handleOutsideClick
+  const listeners = new WeakMap()
   Vue.directive('closable', {
     bind (el, binding, vnode) {
       // Here's the click/touchstart handler
       // (it is registered below)
-      handleOutsideClick = (e) => {
+      const handleOutsideClick = (e) => {
         e.stopPropagation()
         // Get the handler method name and the exclude array
         // from the object used in v-closable
-        const { handler, exclude = [] } = binding.value
+        const { handler, exclude = [] } = listeners.get(el).value
 
         // This variable indicates if the clicked element is excluded
         let clickedOnExcludedEl = false
@@ -40,15 +40,25 @@ vueClosable.install = function (Vue) {
           // If the clicked element is outside the dialog
           // and not the button, then call the outside-click handler
           // from the same component this directive is used in
-          vnode.context[handler]()
+          const callback = typeof handler === 'function' ? handler : vnode.context[handler]
+          if (typeof callback === 'function') {
+            callback.call(vnode.context)
+          }
         }
       }
+      listeners.set(el, { handleOutsideClick, value: binding.value })
       // Register click/touchstart event listeners on the whole page
       document.addEventListener('click', handleOutsideClick)
       document.addEventListener('touchstart', handleOutsideClick)
     },
 
-    unbind () {
+    update (el, binding) {
+      listeners.get(el).value = binding.value
+    },
+
+    unbind (el) {
+      const { handleOutsideClick } = listeners.get(el)
+      listeners.delete(el)
       // If the element that has v-closable is removed, then
       // unbind the click/touchstart listener from the whole page
       document.removeEventListener('click', handleOutsideClick)
